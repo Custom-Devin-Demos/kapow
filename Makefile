@@ -17,6 +17,11 @@ DOCKER_DIR=./docker
 
 BINARY_NAME=kapow
 
+VERSION=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
+DATE=$(shell date -u '+%Y-%m-%dT%H:%M:%SZ')
+LDFLAGS=-ldflags "-X github.com/BBVA/kapow/internal/version.Version=$(VERSION) -X github.com/BBVA/kapow/internal/version.Commit=$(COMMIT) -X github.com/BBVA/kapow/internal/version.Date=$(DATE)"
+
 all: lint test race build
 
 lint:
@@ -24,7 +29,7 @@ lint:
 
 build: deps
 	mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=0 $(GOBUILD) -o $(BUILD_DIR)/$(BINARY_NAME) -v
+	CGO_ENABLED=0 $(GOBUILD) $(LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) -v
 
 test: build jaillover
 	$(GOTEST) -v -coverprofile=$(TMP_DIR)/c.out ./...
