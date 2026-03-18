@@ -27,6 +27,7 @@ import (
 	"github.com/BBVA/kapow/internal/server/httperror"
 	"github.com/BBVA/kapow/internal/server/model"
 	"github.com/BBVA/kapow/internal/server/user"
+	"github.com/BBVA/kapow/internal/version"
 )
 
 // configRouter Populates the server mux with all the supported routes. The
@@ -42,6 +43,8 @@ func configRouter() *mux.Router {
 		Methods(http.MethodGet)
 	r.HandleFunc("/routes", addRoute).
 		Methods(http.MethodPost)
+	r.HandleFunc("/version", getVersion).
+		Methods(http.MethodGet)
 	r.NotFoundHandler = http.HandlerFunc(defNotFoundHandler)
 	r.MethodNotAllowedHandler = http.HandlerFunc(defMethodNotAllowedHandler)
 
@@ -160,4 +163,12 @@ func getRoute(res http.ResponseWriter, req *http.Request) {
 		rBytes, _ := json.Marshal(r)
 		_, _ = res.Write(rBytes)
 	}
+}
+
+// getVersion Handler that returns the version information of the running server
+func getVersion(res http.ResponseWriter, req *http.Request) {
+	info := version.GetInfo()
+	infoBytes, _ := json.Marshal(info)
+	res.Header().Set("Content-Type", "application/json")
+	_, _ = res.Write(infoBytes)
 }

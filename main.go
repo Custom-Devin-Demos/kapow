@@ -30,6 +30,7 @@ func main() {
 	kapowCmd.AddCommand(cmd.GetCmd)
 	kapowCmd.AddCommand(cmd.SetCmd)
 	kapowCmd.AddCommand(cmd.RouteCmd)
+	kapowCmd.AddCommand(cmd.VersionCmd)
 
 	err := kapowCmd.Execute()
 	if err != nil {
