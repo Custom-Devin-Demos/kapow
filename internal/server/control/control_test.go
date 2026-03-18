@@ -33,6 +33,7 @@ import (
 	"github.com/BBVA/kapow/internal/server/httperror"
 	"github.com/BBVA/kapow/internal/server/model"
 	"github.com/BBVA/kapow/internal/server/user"
+	"github.com/BBVA/kapow/internal/version"
 )
 
 func checkErrorResponse(r *http.Response, expectedErrcode int, expectedReason string) []error {
@@ -441,5 +442,42 @@ func TestGetRouteReturnsTheRequestedRoute(t *testing.T) {
 
 	if respJson.ID != "FOO" {
 		t.Errorf(`Route mismatch. Expected: "FOO". Got: %s`, respJson.ID)
+	}
+}
+
+func TestGetVersionReturnsOK(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+	handler := http.HandlerFunc(getVersion)
+
+	handler.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusOK {
+		t.Errorf("HTTP status mismatch. Expected: %d, got: %d", http.StatusOK, resp.Code)
+	}
+
+	if ct := resp.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Incorrect content type in response. Expected: application/json, got: %s", ct)
+	}
+}
+
+func TestGetVersionReturnsVersionInfo(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+	handler := http.HandlerFunc(getVersion)
+
+	handler.ServeHTTP(resp, req)
+
+	var info version.Info
+	if err := json.Unmarshal(resp.Body.Bytes(), &info); err != nil {
+		t.Errorf("Invalid JSON response. %s", resp.Body.String())
+	}
+
+	if info.GoVersion == "" {
+		t.Error("Expected GoVersion to be non-empty")
+	}
+
+	if info.OsArch == "" {
+		t.Error("Expected OsArch to be non-empty")
 	}
 }
