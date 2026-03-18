@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -33,6 +34,7 @@ import (
 	"github.com/BBVA/kapow/internal/server/httperror"
 	"github.com/BBVA/kapow/internal/server/model"
 	"github.com/BBVA/kapow/internal/server/user"
+	"github.com/BBVA/kapow/internal/version"
 )
 
 func checkErrorResponse(r *http.Response, expectedErrcode int, expectedReason string) []error {
@@ -441,5 +443,54 @@ func TestGetRouteReturnsTheRequestedRoute(t *testing.T) {
 
 	if respJson.ID != "FOO" {
 		t.Errorf(`Route mismatch. Expected: "FOO". Got: %s`, respJson.ID)
+	}
+}
+
+func TestGetVersionReturnsOK(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+
+	getVersion(resp, req)
+
+	if resp.Code != http.StatusOK {
+		t.Errorf("HTTP status mismatch. Expected: %d, got: %d", http.StatusOK, resp.Code)
+	}
+
+	if ct := resp.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Incorrect content type in response. Expected: application/json, got: %s", ct)
+	}
+}
+
+func TestGetVersionReturnsValidJSON(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+
+	getVersion(resp, req)
+
+	var info version.Info
+	if err := json.Unmarshal(resp.Body.Bytes(), &info); err != nil {
+		t.Errorf("Invalid JSON response: %s", resp.Body.String())
+	}
+}
+
+func TestGetVersionReturnsExpectedFields(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+
+	getVersion(resp, req)
+
+	var info version.Info
+	if err := json.Unmarshal(resp.Body.Bytes(), &info); err != nil {
+		t.Fatalf("Invalid JSON response: %s", resp.Body.String())
+	}
+
+	if info.GoVersion != runtime.Version() {
+		t.Errorf("GoVersion mismatch. Expected: %q, got: %q", runtime.Version(), info.GoVersion)
+	}
+	if info.OS != runtime.GOOS {
+		t.Errorf("OS mismatch. Expected: %q, got: %q", runtime.GOOS, info.OS)
+	}
+	if info.Arch != runtime.GOARCH {
+		t.Errorf("Arch mismatch. Expected: %q, got: %q", runtime.GOARCH, info.Arch)
 	}
 }

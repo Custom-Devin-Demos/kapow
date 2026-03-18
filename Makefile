@@ -17,6 +17,13 @@ DOCKER_DIR=./docker
 
 BINARY_NAME=kapow
 
+VERSION?=$(shell git describe --tags --always --dirty 2>/dev/null || echo unknown)
+GIT_COMMIT?=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+BUILD_DATE?=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
+LDFLAGS=-X github.com/BBVA/kapow/internal/version.Version=$(VERSION) \
+        -X github.com/BBVA/kapow/internal/version.GitCommit=$(GIT_COMMIT) \
+        -X github.com/BBVA/kapow/internal/version.BuildDate=$(BUILD_DATE)
+
 all: lint test race build
 
 lint:
@@ -24,7 +31,7 @@ lint:
 
 build: deps
 	mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=0 $(GOBUILD) -o $(BUILD_DIR)/$(BINARY_NAME) -v
+	CGO_ENABLED=0 $(GOBUILD) -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/$(BINARY_NAME) -v
 
 test: build jaillover
 	$(GOTEST) -v -coverprofile=$(TMP_DIR)/c.out ./...
@@ -40,7 +47,7 @@ coverage: test race
 	$(GOTOOL) cover -html=$(TMP_DIR)/c.out -o $(OUTPUT_DIR)/coverage.html
 
 install: build
-	CGO_ENABLED=0 $(GOINSTALL) ./...
+	CGO_ENABLED=0 $(GOINSTALL) -ldflags '$(LDFLAGS)' ./...
 
 acceptance: build
 	cd ./spec/test && PATH=$(PWD)/build:$$PATH  nix-shell --command make
