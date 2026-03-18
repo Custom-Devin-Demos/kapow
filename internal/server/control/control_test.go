@@ -33,6 +33,7 @@ import (
 	"github.com/BBVA/kapow/internal/server/httperror"
 	"github.com/BBVA/kapow/internal/server/model"
 	"github.com/BBVA/kapow/internal/server/user"
+	"github.com/BBVA/kapow/internal/version"
 )
 
 func checkErrorResponse(r *http.Response, expectedErrcode int, expectedReason string) []error {
@@ -441,5 +442,86 @@ func TestGetRouteReturnsTheRequestedRoute(t *testing.T) {
 
 	if respJson.ID != "FOO" {
 		t.Errorf(`Route mismatch. Expected: "FOO". Got: %s`, respJson.ID)
+	}
+}
+
+func TestGetVersionReturnsOK(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+	handler := http.HandlerFunc(getVersion)
+
+	origFunc := funcGetVersion
+	defer func() { funcGetVersion = origFunc }()
+	funcGetVersion = func() version.BuildInfo {
+		return version.BuildInfo{
+			Version:   "1.0.0",
+			Commit:    "abc123",
+			Date:      "2024-01-01T00:00:00Z",
+			BuiltBy:   "test",
+			GoVersion: "go1.20",
+			OS:        "linux",
+			Arch:      "amd64",
+		}
+	}
+
+	handler.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusOK {
+		t.Errorf("HTTP status mismatch. Expected: %d, got: %d", http.StatusOK, resp.Code)
+	}
+
+	if ct := resp.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Incorrect content type in response. Expected: application/json, got: %s", ct)
+	}
+}
+
+func TestGetVersionReturnsCorrectData(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+	handler := http.HandlerFunc(getVersion)
+
+	expected := version.BuildInfo{
+		Version:   "1.0.0",
+		Commit:    "abc123",
+		Date:      "2024-01-01T00:00:00Z",
+		BuiltBy:   "test",
+		GoVersion: "go1.20",
+		OS:        "linux",
+		Arch:      "amd64",
+	}
+
+	origFunc := funcGetVersion
+	defer func() { funcGetVersion = origFunc }()
+	funcGetVersion = func() version.BuildInfo {
+		return expected
+	}
+
+	handler.ServeHTTP(resp, req)
+
+	var got version.BuildInfo
+	if err := json.Unmarshal(resp.Body.Bytes(), &got); err != nil {
+		t.Errorf("Invalid JSON response: %s", resp.Body.String())
+	}
+
+	if !reflect.DeepEqual(got, expected) {
+		t.Errorf("Response mismatch. Expected %#v, got: %#v", expected, got)
+	}
+}
+
+func TestGetVersionIsRoutedCorrectly(t *testing.T) {
+	router := configRouter()
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	resp := httptest.NewRecorder()
+
+	origFunc := funcGetVersion
+	defer func() { funcGetVersion = origFunc }()
+	funcGetVersion = func() version.BuildInfo {
+		return version.BuildInfo{Version: "test"}
+	}
+
+	router.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusOK {
+		t.Errorf("HTTP status mismatch. Expected: %d, got: %d", http.StatusOK, resp.Code)
 	}
 }

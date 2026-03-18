@@ -8,6 +8,11 @@ builds:
 - id: kapow
   flags:
     - -trimpath
+  ldflags:
+    - -X github.com/BBVA/kapow/internal/version.Version={{ .Version }}
+    - -X github.com/BBVA/kapow/internal/version.Commit={{ .Commit }}
+    - -X github.com/BBVA/kapow/internal/version.Date={{ .Date }}
+    - -X github.com/BBVA/kapow/internal/version.BuiltBy=goreleaser
   env:
     - CGO_ENABLED=0
   goos:
